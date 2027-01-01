@@ -7,7 +7,14 @@ GitHub Actions shared by my projects, to build and deploy them the same way.
 | [`flutter-setup`](#flutter-setup) | Installs Flutter, and Java or the Linux build tools on request, then prepares the project | [README](actions/flutter-setup/README.md) |
 | [`android-signing-setup`](#android-signing-setup) | Makes the Android signing key available to the build, or a throwaway key for the builds that are not published | [README](actions/android-signing-setup/README.md) |
 
-Pin the commit of a [version](https://github.com/juadde/automation/tags), with the version as a comment: a later change here cannot break the project, and [Dependabot](#updates) proposes each new version.
+## Choose a version
+
+| Reference | What it follows | Use it for |
+|---|---|---|
+| `@<commit> # vX.Y.Z` | Nothing: a later change here cannot break the project, and [Dependabot](#updates) proposes each new [version](https://github.com/juadde/automation/tags) | The projects |
+| `@v1` | The newest `v1.Y.Z`, without the breaking changes of a `v2` | A quick try |
+| `@v1.0` | The newest `v1.0.Z`: fixes only, no new feature | A quick try |
+| `@latest` | The newest version of all, breaking changes included | A quick try |
 
 ## flutter-setup
 
@@ -79,4 +86,5 @@ For changes to the actions themselves, not for the projects that use them.
 - One folder per action in `actions/`, with its README and the scripts it needs. Reusable workflows go directly in `.github/workflows/`, the only place where GitHub accepts them.
 - The inputs, the outputs and an example go in this file, everything else in the README of the action.
 - [`validate-actions.yml`](.github/workflows/validate-actions.yml) checks every pull request: static analysis, and a real run of each action that publishes nothing.
-- Versions are tags `vX.Y.Z`. A change that breaks the inputs or outputs of an action raises the major number.
+- To publish a version, [create a release](https://github.com/juadde/automation/releases/new) with a new tag `vX.Y.Z` on `main`. A change that breaks the inputs or outputs of an action raises the major number.
+- [`update-version-tags.yml`](.github/workflows/update-version-tags.yml) then moves the tags `vX`, `vX.Y` and `latest`. Never move a `vX.Y.Z` tag.
