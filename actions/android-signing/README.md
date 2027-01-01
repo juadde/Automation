@@ -21,7 +21,7 @@ The action signs nothing itself: the build of the project reads these environmen
 
 The key is set up when `keystore-base64`, `keystore-password` and `key-alias` all have a value.
 
-An app signed with a throwaway key cannot update another one: never send it to a store. Making that key needs `keytool`, which comes with Java.
+An app signed with a throwaway key cannot update another one: never send it to a store. Making that key needs `keytool`, which comes with Java. The GitHub runners have it; on a runner without it, the action fails and says so. It never installs Java.
 
 ## Set up the key
 
@@ -42,10 +42,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@<commit> # vX.Y.Z
-      - uses: juadde/automation/actions/flutter-setup@<commit> # vX.Y.Z
-        with:
-          java-version: '25'
-          platforms: android
       - uses: juadde/automation/actions/android-signing@<commit> # vX.Y.Z
         with:
           mode: ${{ github.event_name == 'pull_request' && 'throwaway' || 'required' }}
@@ -53,6 +49,6 @@ jobs:
           keystore-password: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           key-alias: ${{ vars.ANDROID_KEY_ALIAS }}
           key-password: ${{ secrets.ANDROID_KEY_PASSWORD }}
-      # The project's own script: reads the ANDROID_* variables.
+      # The build of the project, which reads the ANDROID_* variables.
       - run: bash tool/build_android_release.sh
 ```

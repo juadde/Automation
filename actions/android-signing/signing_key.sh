@@ -35,6 +35,10 @@ case "$MODE" in
 esac
 
 if [ "$throwaway" = true ]; then
+  if ! command -v keytool > /dev/null; then
+    echo "::error::keytool not found: it makes the throwaway key and comes with Java. The GitHub runners have it; on another runner, install a JDK before this action."
+    exit 1
+  fi
   KEYSTORE_PASSWORD=throwaway KEY_ALIAS=upload KEY_PASSWORD=throwaway
   keytool -genkeypair -keystore "$keystore" -alias "$KEY_ALIAS" \
     -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=throwaway" \
