@@ -5,7 +5,7 @@ GitHub Actions shared by my projects, to build and deploy them the same way.
 | Action | What it does | Details |
 |---|---|---|
 | [`flutter-setup`](#flutter-setup) | Installs Flutter, and Java or the Linux build tools on request, then prepares the project | [README](actions/flutter-setup/README.md) |
-| [`android-signing`](#android-signing) | Gives the Android signing key to the build, or a throwaway key for the builds that are not published | [README](actions/android-signing/README.md) |
+| [`android-signing-setup`](#android-signing-setup) | Makes the Android signing key available to the build, or a throwaway key for the builds that are not published | [README](actions/android-signing-setup/README.md) |
 
 Pin the commit of a [version](https://github.com/juadde/automation/tags), with the version as a comment: a later change here cannot break the project, and [Dependabot](#updates) proposes each new version.
 
@@ -30,7 +30,7 @@ No output.
 
 [More about `flutter-setup`](actions/flutter-setup/README.md): projects with or without a bootstrap script.
 
-## android-signing
+## android-signing-setup
 
 | Input | Default | Description |
 |---|---|---|
@@ -47,7 +47,7 @@ No output.
 The next steps also get the variables `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`.
 
 ```yaml
-- uses: juadde/automation/actions/android-signing@<commit> # vX.Y.Z
+- uses: juadde/automation/actions/android-signing-setup@<commit> # vX.Y.Z
   with:
     mode: ${{ github.event_name == 'pull_request' && 'throwaway' || 'required' }}
     keystore-base64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -56,7 +56,7 @@ The next steps also get the variables `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE
     key-password: ${{ secrets.ANDROID_KEY_PASSWORD }}
 ```
 
-[More about `android-signing`](actions/android-signing/README.md): the modes, and the secrets to set up.
+[More about `android-signing-setup`](actions/android-signing-setup/README.md): the modes, and the secrets to set up.
 
 ## Updates
 

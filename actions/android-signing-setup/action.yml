@@ -1,4 +1,4 @@
-name: Android signing key
+name: Set up the Android signing key
 description: >-
   Writes the Android signing key to a file outside the workspace, and gives its
   location and passwords to the next steps through the environment variables

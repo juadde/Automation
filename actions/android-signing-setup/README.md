@@ -1,6 +1,6 @@
-# android-signing
+# android-signing-setup
 
-Writes the Android signing key to a temporary file outside the workspace, and tells the next steps of the job where it is. The inputs and the output are listed in the [main README](../../README.md#android-signing).
+Writes the Android signing key to a temporary file outside the workspace, and tells the next steps of the job where it is. The inputs and the output are listed in the [main README](../../README.md#android-signing-setup).
 
 The action signs nothing itself: the build of the project reads these environment variables.
 
@@ -42,7 +42,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@<commit> # vX.Y.Z
-      - uses: juadde/automation/actions/android-signing@<commit> # vX.Y.Z
+      - uses: juadde/automation/actions/android-signing-setup@<commit> # vX.Y.Z
         with:
           mode: ${{ github.event_name == 'pull_request' && 'throwaway' || 'required' }}
           keystore-base64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}

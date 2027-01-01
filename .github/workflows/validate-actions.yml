@@ -102,8 +102,8 @@ jobs:
             *) grep -qx "$PLATFORMS" platforms.txt ;;
           esac
 
-  android-signing:
-    name: android-signing
+  android-signing-setup:
+    name: android-signing-setup
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -113,7 +113,7 @@ jobs:
 
       - name: Throwaway key
         id: throwaway
-        uses: ./actions/android-signing
+        uses: ./actions/android-signing-setup
         with:
           mode: throwaway
       - name: The throwaway key can be read
@@ -133,7 +133,7 @@ jobs:
           echo "base64=$(base64 -w0 "$RUNNER_TEMP/test.jks")" >> "$GITHUB_OUTPUT"
       - name: Key of the project
         id: project-key
-        uses: ./actions/android-signing
+        uses: ./actions/android-signing-setup
         with:
           keystore-base64: ${{ steps.test-key.outputs.base64 }}
           keystore-password: testpass
@@ -149,13 +149,13 @@ jobs:
 
       - name: No key, fallback
         id: fallback
-        uses: ./actions/android-signing
+        uses: ./actions/android-signing-setup
         with:
           mode: fallback
       - name: No key, required
         id: missing
         continue-on-error: true
-        uses: ./actions/android-signing
+        uses: ./actions/android-signing-setup
       - name: Only the required mode fails without a key
         env:
           THROWAWAY: ${{ steps.fallback.outputs.throwaway }}
