@@ -27,7 +27,7 @@ jobs:
       contents: write # pushes the tags
     steps:
       # Keeps its credentials, unlike the other workflows: the script pushes.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 # zizmor: ignore[artipacked]
         with:
           fetch-depth: 0
           fetch-tags: true

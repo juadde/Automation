@@ -3,6 +3,7 @@ name: Validate the actions
 # Checks that a change to the shared actions does not break the projects that
 # use them: static analysis, then each action is run for real, without any
 # secret. The actions that publish to a store only get the static analysis.
+# The security scan also covers this repository.
 
 on:
   pull_request:
@@ -163,3 +164,52 @@ jobs:
         run: |
           test "$THROWAWAY" = true
           test "$MISSING" = failure
+
+  # The default case, and the scan of this repository at the same time.
+  security-scan:
+    name: security-scan
+    permissions:
+      contents: read
+      security-events: write # results in the Security tab, for main
+    uses: ./.github/workflows/security-scan.yml
+    with:
+      code-scanning: true
+      checkov-config: .github/checkov.yaml
+
+  # The case of a project that gives an artifact, with the minimum rights. The
+  # package of the sample is vulnerable, and the configuration of Grype accepts
+  # it: the scan only passes when it reads that file.
+  security-scan-sample:
+    name: Sample for security-scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Make a small lock file
+        run: |
+          cat > pubspec.lock <<'YAML'
+          packages:
+            dio:
+              dependency: "direct main"
+              description:
+                name: dio
+                url: "https://pub.dev"
+              source: hosted
+              version: "4.0.6"
+          YAML
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sample
+          path: pubspec.lock
+          retention-days: 1
+  security-scan-artifact:
+    name: security-scan (artifact)
+    needs: security-scan-sample
+    permissions:
+      contents: read
+    uses: ./.github/workflows/security-scan.yml
+    with:
+      artifact: sample
+      checkov-config: .github/checkov.yaml
+      zizmor-config: .github/zizmor.yml
+      grype-config: .github/test-data/grype.yaml
+      actionlint-config: .github/test-data/actionlint.yaml

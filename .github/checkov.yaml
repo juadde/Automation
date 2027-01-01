@@ -1,0 +1,7 @@
+# Settings of Checkov, run by security-scan.yml. Each skipped check is a
+# deliberate choice, explained here.
+skip-check:
+  # Top-level permissions: security-scan.yml has none on purpose (the comment
+  # above its jobs says why), and Checkov ignores an exception written in the
+  # file. zizmor checks the permissions of the other workflows.
+  - CKV2_GHA_1
