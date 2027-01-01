@@ -27,6 +27,8 @@ The workflow gets the permissions of the job that calls it, and needs no secret.
 
 GitHub reads the lock files committed in the repository by itself. `dependency-graph: true` is for the dependencies that it cannot see there, such as those of an artifact: Dependabot then raises alerts for them too.
 
+The dependency graph must be enabled in the settings of the project (Security). When GitHub refuses the dependencies, the run only shows a warning.
+
 ## Public and private repositories
 
 `code-scanning: true` sends the results to the Security tab of the project, except for pull requests. GitHub only accepts them from public repositories, or from those of an organization that pays for GitHub Code Security: leave it out on a private repository of a personal account. The findings are in the run in both cases.
