@@ -1,0 +1,160 @@
+name: Validate the actions
+
+# Checks that a change to the shared actions does not break the projects that
+# use them: static analysis, then each action is run for real, without any
+# secret. The actions that publish to a store only get the static analysis.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-actions-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  static-analysis:
+    name: Static analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Workflows (actionlint)
+        uses: docker://rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+        with:
+          args: -color
+      - name: Scripts (shellcheck)
+        run: git ls-files -z '*.sh' | xargs -0 -r shellcheck
+
+  flutter-setup:
+    name: flutter-setup (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            java-version: '25'
+            linux-build-tools: 'true'
+            platforms: linux
+          - os: windows-latest
+            platforms: all
+          - os: macos-latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The action works on the project at the root of the workspace.
+      - name: Make a small Flutter project
+        run: |
+          cat > pubspec.yaml <<'YAML'
+          name: sample
+          publish_to: none
+          environment:
+            sdk: ^3.0.0
+          dependencies:
+            flutter:
+              sdk: flutter
+          YAML
+          mkdir -p tool
+          cat > tool/bootstrap_platforms.sh <<'SH'
+          echo "${1:-no argument}" > platforms.txt
+          flutter pub get
+          SH
+      - uses: ./actions/flutter-setup
+        with:
+          java-version: ${{ matrix.java-version }}
+          linux-build-tools: ${{ matrix.linux-build-tools }}
+          platforms: ${{ matrix.platforms }}
+      - name: Flutter is installed and the packages are there
+        run: |
+          flutter --version
+          test -f .dart_tool/package_config.json
+      - name: Java and the Linux build tools are installed
+        if: runner.os == 'Linux'
+        run: |
+          java -version 2>&1 | tee java.txt
+          grep -q '"25' java.txt
+          ninja --version
+          pkg-config --exists gtk+-3.0
+      - name: The platform script got the right argument
+        env:
+          PLATFORMS: ${{ matrix.platforms }}
+        run: |
+          case "$PLATFORMS" in
+            '') test ! -e platforms.txt ;;
+            all) grep -qx 'no argument' platforms.txt ;;
+            *) grep -qx "$PLATFORMS" platforms.txt ;;
+          esac
+
+  android-signing:
+    name: android-signing
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Throwaway key
+        id: throwaway
+        uses: ./actions/android-signing
+        with:
+          mode: throwaway
+      - name: The throwaway key can be read
+        env:
+          THROWAWAY: ${{ steps.throwaway.outputs.throwaway }}
+        run: |
+          test "$THROWAWAY" = true
+          keytool -list -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS"
+
+      # Stands in for the secrets of a project.
+      - name: Make a test key
+        id: test-key
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/test.jks" -alias test \
+            -keyalg RSA -keysize 2048 -validity 1 -dname "CN=test" \
+            -storepass testpass -keypass testpass -noprompt
+          echo "base64=$(base64 -w0 "$RUNNER_TEMP/test.jks")" >> "$GITHUB_OUTPUT"
+      - name: Key of the project
+        id: project-key
+        uses: ./actions/android-signing
+        with:
+          keystore-base64: ${{ steps.test-key.outputs.base64 }}
+          keystore-password: testpass
+          key-alias: test
+      - name: The key of the project is the one given
+        env:
+          THROWAWAY: ${{ steps.project-key.outputs.throwaway }}
+        run: |
+          test "$THROWAWAY" = false
+          cmp "$ANDROID_KEYSTORE_PATH" "$RUNNER_TEMP/test.jks"
+          test "$ANDROID_KEY_ALIAS" = test
+          test "$ANDROID_KEY_PASSWORD" = testpass
+
+      - name: No key, fallback
+        id: fallback
+        uses: ./actions/android-signing
+        with:
+          mode: fallback
+      - name: No key, required
+        id: missing
+        continue-on-error: true
+        uses: ./actions/android-signing
+      - name: Only the required mode fails without a key
+        env:
+          THROWAWAY: ${{ steps.fallback.outputs.throwaway }}
+          MISSING: ${{ steps.missing.outcome }}
+        run: |
+          test "$THROWAWAY" = true
+          test "$MISSING" = failure
