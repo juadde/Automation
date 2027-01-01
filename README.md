@@ -77,6 +77,11 @@ A reusable workflow: it is called by a job, not by a step.
 |---|---|---|
 | `artifact` | none | Artifact of the same run in which to look for the dependencies, instead of the repository |
 | `code-scanning` | `false` | `true` sends the results to the Security tab, except for pull requests. Public repositories only |
+| `dependency-graph` | `false` | `true` sends the dependencies to the dependency graph, for the Dependabot alerts, except for pull requests. Needs `contents: write` |
+| `checkov-config` | `.checkov.yaml` | Configuration file of Checkov |
+| `zizmor-config` | `.github/zizmor.yml` | Configuration file of zizmor |
+| `grype-config` | `.grype.yaml` | Configuration file of Grype |
+| `actionlint-config` | `.github/actionlint.yaml` | Configuration file of actionlint |
 
 No output, no secret.
 

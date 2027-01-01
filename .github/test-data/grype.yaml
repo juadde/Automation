@@ -1,0 +1,3 @@
+# For validate-actions.yml only: accepts the vulnerability of its sample.
+ignore:
+  - vulnerability: GHSA-9324-jv53-9cc8

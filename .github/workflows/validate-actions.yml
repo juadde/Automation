@@ -174,8 +174,11 @@ jobs:
     uses: ./.github/workflows/security-scan.yml
     with:
       code-scanning: true
+      checkov-config: .github/checkov.yaml
 
-  # The case of a project that gives an artifact, with the minimum rights.
+  # The case of a project that gives an artifact, with the minimum rights. The
+  # package of the sample is vulnerable, and the configuration of Grype accepts
+  # it: the scan only passes when it reads that file.
   security-scan-sample:
     name: Sample for security-scan
     runs-on: ubuntu-latest
@@ -185,13 +188,13 @@ jobs:
         run: |
           cat > pubspec.lock <<'YAML'
           packages:
-            path:
+            dio:
               dependency: "direct main"
               description:
-                name: path
+                name: dio
                 url: "https://pub.dev"
               source: hosted
-              version: "1.9.1"
+              version: "4.0.6"
           YAML
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -206,3 +209,7 @@ jobs:
     uses: ./.github/workflows/security-scan.yml
     with:
       artifact: sample
+      checkov-config: .github/checkov.yaml
+      zizmor-config: .github/zizmor.yml
+      grype-config: .github/test-data/grype.yaml
+      actionlint-config: .github/test-data/actionlint.yaml

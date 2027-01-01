@@ -23,6 +23,29 @@ on:
           (public repositories only, needs security-events: write)
         type: boolean
         default: false
+      dependency-graph:
+        description: >-
+          true sends the dependencies to the dependency graph of the project,
+          for the Dependabot alerts, except for pull requests (needs
+          contents: write)
+        type: boolean
+        default: false
+      checkov-config:
+        description: Configuration file of Checkov, when it is not .checkov.yaml at the root
+        type: string
+        default: ''
+      zizmor-config:
+        description: Configuration file of zizmor, when it is not .github/zizmor.yml
+        type: string
+        default: ''
+      grype-config:
+        description: Configuration file of Grype, when it is not .grype.yaml at the root
+        type: string
+        default: ''
+      actionlint-config:
+        description: Configuration file of actionlint, when it is not .github/actionlint.yaml
+        type: string
+        default: ''
 
 # No `permissions` here, on purpose: the jobs get those of the calling job. A
 # job that asked for security-events: write would stop every caller that does
@@ -55,6 +78,7 @@ jobs:
           artifact-name: sbom-${{ inputs.artifact || 'repository' }}.spdx.json
           upload-artifact-retention: 7
           upload-release-assets: false
+          dependency-snapshot: ${{ inputs.dependency-graph && github.event_name != 'pull_request' }}
       # Without this, a wrong artifact would look like a clean project.
       - name: Check that there is something to scan
         run: |
@@ -71,6 +95,7 @@ jobs:
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
           sbom: ${{ runner.temp }}/sbom.spdx.json
+          config: ${{ inputs.grype-config }}
           output-format: sarif
           severity-cutoff: high
           fail-build: false
@@ -86,6 +111,7 @@ jobs:
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
           sbom: ${{ runner.temp }}/sbom.spdx.json
+          config: ${{ inputs.grype-config }}
           output-format: table
           output-file: ${{ runner.temp }}/grype.txt
           severity-cutoff: high
@@ -102,6 +128,7 @@ jobs:
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
           sbom: ${{ runner.temp }}/sbom.spdx.json
+          config: ${{ inputs.grype-config }}
           output-format: table
           severity-cutoff: high
           only-fixed: true
@@ -125,28 +152,33 @@ jobs:
       # not follow this image: update it by hand, here and in
       # validate-actions.yml.
       - name: Check the workflows (actionlint)
+        env:
+          CONFIG: ${{ inputs.actionlint-config }}
         run: >-
           docker run --rm --network none --volume "$PWD:/repo:ro" --workdir /repo
           rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
-          -color
+          -color ${CONFIG:+-config-file "$CONFIG"}
 
       - name: Scan the workflows, for the Security tab (zizmor)
         if: ${{ !cancelled() && env.PUBLISH == 'true' }}
         uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         with:
           advanced-security: true
+          config: ${{ inputs.zizmor-config }}
       - name: Scan the workflows (zizmor)
         if: ${{ !cancelled() }}
         uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         with:
           advanced-security: false
           annotations: true
+          config: ${{ inputs.zizmor-config }}
 
       - name: Scan the infrastructure code and the workflows (Checkov)
         if: ${{ !cancelled() }}
         uses: bridgecrewio/checkov-action@13f0728da4f4b0f911cd01a766dd929ba15d6604 # v12.3153.0
         with:
           directory: .
+          config_file: ${{ inputs.checkov-config }}
           quiet: true
           output_format: cli,sarif
           output_file_path: console,checkov.sarif

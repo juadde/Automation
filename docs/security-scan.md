@@ -19,6 +19,13 @@ The workflow gets the permissions of the job that calls it, and needs no secret.
 |---|---|
 | `contents: read` | Always |
 | `security-events: write` | Only with `code-scanning: true` |
+| `contents: write` | Only with `dependency-graph: true`, instead of `contents: read` |
+
+`contents: write` also lets the scanners change the repository: GitHub has no narrower permission for the dependency graph.
+
+## Dependency graph
+
+GitHub reads the lock files committed in the repository by itself. `dependency-graph: true` is for the dependencies that it cannot see there, such as those of an artifact: Dependabot then raises alerts for them too.
 
 ## Public and private repositories
 
@@ -57,13 +64,14 @@ The job fails when it finds no dependency at all, which usually means that the l
 
 ## Accept a finding
 
-The settings stay in the project, each exception with its reason:
+The settings stay in the project, each exception with its reason. Each scanner finds its configuration file by itself when it has the default path, otherwise an input gives the path, from the root of the repository:
 
-| Scanner | One place | Everywhere |
-|---|---|---|
-| Grype | | `.grype.yaml` |
-| zizmor | `# zizmor: ignore[<audit>]` | `.github/zizmor.yml` |
-| Checkov | `# checkov:skip=<check>: <reason>` | `.checkov.yaml`, at the root of the repository |
+| Scanner | One place | Everywhere: default path | Input for another path |
+|---|---|---|---|
+| Grype | | `.grype.yaml` | `grype-config` |
+| zizmor | `# zizmor: ignore[<audit>]` | `.github/zizmor.yml` | `zizmor-config` |
+| Checkov | `# checkov:skip=<check>: <reason>` | `.checkov.yaml` | `checkov-config` |
+| actionlint | | `.github/actionlint.yaml` | `actionlint-config` |
 
 ## Not included
 

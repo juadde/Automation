@@ -1,0 +1,4 @@
+# For validate-actions.yml only: an empty configuration, to check that the
+# file is found.
+self-hosted-runner:
+  labels: []
