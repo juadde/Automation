@@ -1,9 +1,0 @@
-name: Temporary sample, never run
-on: workflow_dispatch
-permissions: {}
-jobs:
-  sample:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: tj-actions/changed-files@af292f1e845a0377b596972698a8598734eb2796 # v40.0.0
-      - uses: actions/download-artifact@eaceaf801fd36c7dee90939fad912460b18a1ffe
