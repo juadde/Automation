@@ -71,7 +71,9 @@ updates:
       interval: weekly
 ```
 
-## Change an action
+## Maintaining this repository
+
+For changes to the actions themselves, not for the projects that use them.
 
 - This repository is public: no secret and nothing specific to a project here. The secrets, environments and triggers stay in each project, which gives the values to the actions as inputs.
 - One folder per action in `actions/`, with its README and the scripts it needs. Reusable workflows go directly in `.github/workflows/`, the only place where GitHub accepts them.
