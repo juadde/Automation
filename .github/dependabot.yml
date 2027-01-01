@@ -10,6 +10,9 @@ updates:
       day: monday
       time: "06:00"
       timezone: Europe/Paris
+    # A hijacked version is usually noticed within a few days
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns: ["*"]

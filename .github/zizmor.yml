@@ -1,0 +1,7 @@
+# Settings of zizmor, run by security-scan.yml. A finding accepted on purpose
+# is ignored where it is, with its reason (`# zizmor: ignore[<audit>]`); only
+# whole audits are turned off here.
+rules:
+  # Suggests `uses: $/...` for the local actions: style only.
+  self-repository:
+    disable: true
