@@ -1,0 +1,68 @@
+name: Set up Flutter
+description: >-
+  Installs Flutter (stable, cached), Java and the Linux desktop build tools on
+  request, then gets the packages of the project or generates its platform
+  folders. Run actions/checkout first: the project is at the root of the workspace.
+inputs:
+  java-version:
+    description: Java (Temurin) version to install, for the Android builds. Empty, none.
+    default: ''
+  linux-build-tools:
+    description: Install the Linux desktop build dependencies ("true" or "false")
+    default: 'false'
+  platforms:
+    description: >-
+      Platform folders to generate with the project's own script
+      (bootstrap-script), which gets this value as its argument (android, or
+      web,linux...), or "all" to call it without argument. Empty, only flutter
+      pub get.
+    default: ''
+  bootstrap-script:
+    description: >-
+      Path of the script that generates the platform folders, from the root of
+      the project. Only used with platforms.
+    default: tool/bootstrap_platforms.sh
+runs:
+  using: composite
+  steps:
+    - if: inputs.java-version != ''
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: ${{ inputs.java-version }}
+    - if: inputs.linux-build-tools == 'true'
+      name: Linux build dependencies
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+    # The Windows runner images no longer always ship unzip, which
+    # flutter-action needs to unpack the SDK when its cache is cold.
+    - if: runner.os == 'Windows'
+      name: unzip (Windows)
+      shell: bash
+      run: command -v unzip >/dev/null || choco install unzip -y --no-progress
+    - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+      with:
+        channel: stable
+        cache: true
+    - if: inputs.platforms == ''
+      name: Get the packages
+      shell: bash
+      run: flutter pub get
+    - if: inputs.platforms != ''
+      name: Generate the platform folders
+      shell: bash
+      env:
+        PLATFORMS: ${{ inputs.platforms }}
+        SCRIPT: ${{ inputs.bootstrap-script }}
+      run: |
+        if [ ! -f "$SCRIPT" ]; then
+          echo "::error::$SCRIPT not found: set bootstrap-script, or leave platforms empty."
+          exit 1
+        fi
+        if [ "$PLATFORMS" = all ]; then
+          bash "$SCRIPT"
+        else
+          bash "$SCRIPT" "$PLATFORMS"
+        fi

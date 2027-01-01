@@ -1,1 +1,82 @@
 # Automation
+
+GitHub Actions shared by my projects, to build and deploy them the same way.
+
+| Action | What it does | Details |
+|---|---|---|
+| [`flutter-setup`](#flutter-setup) | Installs Flutter, and Java or the Linux build tools on request, then prepares the project | [README](actions/flutter-setup/README.md) |
+| [`android-signing-setup`](#android-signing-setup) | Makes the Android signing key available to the build, or a throwaway key for the builds that are not published | [README](actions/android-signing-setup/README.md) |
+
+Pin the commit of a [version](https://github.com/juadde/automation/tags), with the version as a comment: a later change here cannot break the project, and [Dependabot](#updates) proposes each new version.
+
+## flutter-setup
+
+| Input | Default | Description |
+|---|---|---|
+| `java-version` | none | Java version to install, for the Android builds |
+| `linux-build-tools` | `false` | `true` installs what `flutter build linux` needs |
+| `platforms` | none | Platform folders to generate, for the projects that do not commit them |
+| `bootstrap-script` | `tool/bootstrap_platforms.sh` | Script of the project that generates them |
+
+No output.
+
+```yaml
+- uses: actions/checkout@<commit> # vX.Y.Z
+- uses: juadde/automation/actions/flutter-setup@<commit> # vX.Y.Z
+  with:
+    java-version: '25'
+- run: flutter build apk
+```
+
+[More about `flutter-setup`](actions/flutter-setup/README.md): projects with or without a bootstrap script.
+
+## android-signing-setup
+
+| Input | Default | Description |
+|---|---|---|
+| `mode` | `required` | `required`, `fallback` or `throwaway`: which key to use |
+| `keystore-base64` | none | Keystore (`.jks`), in base64 |
+| `keystore-password` | none | Password of the keystore |
+| `key-alias` | none | Alias of the key |
+| `key-password` | the one of the keystore | Password of the key |
+
+| Output | Description |
+|---|---|
+| `throwaway` | `true` when a throwaway key was used, else `false` |
+
+The next steps also get the variables `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`.
+
+```yaml
+- uses: juadde/automation/actions/android-signing-setup@<commit> # vX.Y.Z
+  with:
+    mode: ${{ github.event_name == 'pull_request' && 'throwaway' || 'required' }}
+    keystore-base64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+    keystore-password: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+    key-alias: ${{ vars.ANDROID_KEY_ALIAS }}
+    key-password: ${{ secrets.ANDROID_KEY_PASSWORD }}
+```
+
+[More about `android-signing-setup`](actions/android-signing-setup/README.md): the modes, and the secrets to set up.
+
+## Updates
+
+For Dependabot to propose the new versions, the project needs this in its `.github/dependabot.yml`:
+
+```yaml
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+```
+
+## Maintaining this repository
+
+For changes to the actions themselves, not for the projects that use them.
+
+- This repository is public: no secret and nothing specific to a project here. The secrets, environments and triggers stay in each project, which gives the values to the actions as inputs.
+- One folder per action in `actions/`, with its README and the scripts it needs. Reusable workflows go directly in `.github/workflows/`, the only place where GitHub accepts them.
+- The inputs, the outputs and an example go in this file, everything else in the README of the action.
+- [`validate-actions.yml`](.github/workflows/validate-actions.yml) checks every pull request: static analysis, and a real run of each action that publishes nothing.
+- Versions are tags `vX.Y.Z`. A change that breaks the inputs or outputs of an action raises the major number.

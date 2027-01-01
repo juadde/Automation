@@ -1,0 +1,42 @@
+name: Set up the Android signing key
+description: >-
+  Writes the Android signing key to a file outside the workspace, and gives its
+  location and passwords to the next steps through the environment variables
+  ANDROID_KEYSTORE_PATH, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and
+  ANDROID_KEY_PASSWORD. Can make a throwaway key instead: an app signed with it
+  cannot update another one, and must never be sent to a store.
+inputs:
+  mode:
+    description: >-
+      "required": fails when the key is not set up. "fallback": a throwaway key,
+      with a warning, when it is not set up. "throwaway": always a throwaway
+      key (pull requests).
+    default: required
+  keystore-base64:
+    description: Keystore (.jks), in base64
+    default: ''
+  keystore-password:
+    description: Keystore password
+    default: ''
+  key-alias:
+    description: Key alias
+    default: ''
+  key-password:
+    description: Key password. Empty, the keystore password.
+    default: ''
+outputs:
+  throwaway:
+    description: '"true" when the key is a throwaway one, else "false"'
+    value: ${{ steps.key.outputs.throwaway }}
+runs:
+  using: composite
+  steps:
+    - id: key
+      shell: bash
+      env:
+        MODE: ${{ inputs.mode }}
+        KEYSTORE_BASE64: ${{ inputs.keystore-base64 }}
+        KEYSTORE_PASSWORD: ${{ inputs.keystore-password }}
+        KEY_ALIAS: ${{ inputs.key-alias }}
+        KEY_PASSWORD: ${{ inputs.key-password }}
+      run: bash "$GITHUB_ACTION_PATH/signing_key.sh"
