@@ -12,11 +12,16 @@ inputs:
     default: 'false'
   platforms:
     description: >-
-      Platform folders to generate with the project's own
-      tool/bootstrap_platforms.sh, which gets this value as its argument
-      (android, or web,linux...), or "all" to call it without argument.
-      Empty, only flutter pub get.
+      Platform folders to generate with the project's own script
+      (bootstrap-script), which gets this value as its argument (android, or
+      web,linux...), or "all" to call it without argument. Empty, only flutter
+      pub get.
     default: ''
+  bootstrap-script:
+    description: >-
+      Path of the script that generates the platform folders, from the root of
+      the project. Only used with platforms.
+    default: tool/bootstrap_platforms.sh
 runs:
   using: composite
   steps:
@@ -50,9 +55,14 @@ runs:
       shell: bash
       env:
         PLATFORMS: ${{ inputs.platforms }}
+        SCRIPT: ${{ inputs.bootstrap-script }}
       run: |
+        if [ ! -f "$SCRIPT" ]; then
+          echo "::error::$SCRIPT not found: set bootstrap-script, or leave platforms empty."
+          exit 1
+        fi
         if [ "$PLATFORMS" = all ]; then
-          bash tool/bootstrap_platforms.sh
+          bash "$SCRIPT"
         else
-          bash tool/bootstrap_platforms.sh "$PLATFORMS"
+          bash "$SCRIPT" "$PLATFORMS"
         fi

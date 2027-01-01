@@ -29,7 +29,7 @@ steps:
       key-password: ${{ secrets.ANDROID_KEY_PASSWORD }}
 ```
 
-`platforms` runs the script `tool/bootstrap_platforms.sh` of the project. Without it, the action only runs `flutter pub get`.
+`platforms` is for the projects that do not commit their platform folders: it runs their script `tool/bootstrap_platforms.sh`, or the one given in `bootstrap-script`. Without `platforms`, no script is needed and the action only runs `flutter pub get`.
 
 ## Rules
 
